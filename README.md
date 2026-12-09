@@ -1,8 +1,10 @@
 # Capy Calc
 
-**Versión 0.2.0-alpha.1**
+<img src="assets/icons/hicolor/scalable/apps/app.capycalc.desktop.svg" alt="Ícono de Capy Calc" width="96" height="96">
 
-Calculadora de escritorio desarrollada con Python y GTK 4. Incluye modos estándar y científico en una misma ventana, con interfaz oscura.
+**Versión 0.2.0-alpha.2**
+
+Calculadora de escritorio desarrollada con Python y GTK 4. Incluye modos estándar y científico en una misma ventana.
 
 ## Funciones
 
@@ -34,7 +36,7 @@ En Ubuntu/Debian:
 
 ```bash
 sudo apt update
-sudo apt install python3 python3-gi python3-gi-cairo gir1.2-gtk-4.0
+sudo apt install python3 python3-gi python3-gi-cairo gir1.2-gtk-4.0 hicolor-icon-theme
 ```
 
 ## Ejecutar
@@ -50,6 +52,16 @@ Consultar la versión:
 ```bash
 python3 main.py --version
 ```
+
+### Integración con el escritorio Linux
+
+Para registrar Capy Calc en el menú de aplicaciones y permitir que el escritorio identifique su ícono, ejecuta desde la carpeta del proyecto:
+
+```bash
+python3 desktop_integration.py
+```
+
+El registro se realiza únicamente para el usuario actual, sin `sudo`. Si actualizas la aplicación o mueves la carpeta del proyecto, vuelve a ejecutar el comando para actualizar el acceso y los íconos. El aspecto del dock y la barra de tareas depende del entorno de escritorio.
 
 ## Uso del modo científico
 
@@ -102,13 +114,18 @@ Se trabaja con números reales. El factorial admite enteros de 0 a 1000, las pot
 
 ## Pruebas
 
-El motor de cálculo se puede probar sin instalar GTK:
+El motor de cálculo, los recursos gráficos y el registro de escritorio se pueden probar sin instalar GTK:
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
 ## Historial de versiones
+
+### v0.2.0-alpha.2
+
+- Se agrega identidad visual (icono)
+- Registro opcional en el menú de aplicaciones de Linux.
 
 ### v0.2.0-alpha.1
 

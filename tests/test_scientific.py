@@ -142,7 +142,7 @@ class TestScientific(unittest.TestCase):
                 self.calc._evaluate(ast.parse(expression, mode='eval').body)
 
     def test_version(self):
-        self.assertEqual(__version__, '0.2.0-alpha.1')
+        self.assertEqual(__version__, '0.2.0-alpha.2')
 
 
 if __name__ == '__main__':

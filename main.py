@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from calculator import Calculator, __version__
+from desktop_integration import APP_ID, ICON_DIR, titlebar_layout
 
 if __name__ == "__main__" and "--version" in sys.argv[1:]:
     print(f"Capy Calc {__version__}")
@@ -39,7 +40,7 @@ class CapyCalc(Gtk.Application):
     )
 
     def __init__(self):
-        super().__init__(application_id="app.capycalc.desktop")
+        super().__init__(application_id=APP_ID)
         self.calculator = Calculator()
         self.scientific = False
         self.science_buttons = []
@@ -56,13 +57,25 @@ class CapyCalc(Gtk.Application):
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
+        icon_theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+        icon_theme.add_search_path(str(ICON_DIR))
+        Gtk.Window.set_default_icon_name(APP_ID)
+
         self.window = window = Gtk.ApplicationWindow(application=self)
+        window.set_icon_name(APP_ID)
         window.set_title("Capy Calc")
         window.set_default_size(360, 570)
         window.set_resizable(False)
 
         header = Gtk.HeaderBar()
-        header.set_title_widget(Gtk.Label(label="Capy Calc"))
+        layout = window.get_settings().get_property("gtk-decoration-layout")
+        header.set_decoration_layout(titlebar_layout(layout))
+        title = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        icon = Gtk.Image.new_from_file(str(ICON_DIR / f"hicolor/32x32/apps/{APP_ID}.png"))
+        icon.set_pixel_size(24)
+        title.append(icon)
+        title.append(Gtk.Label(label="Capy Calc"))
+        header.set_title_widget(title)
         about = Gtk.Button.new_from_icon_name("help-about-symbolic")
         about.set_tooltip_text(f"Acerca de Capy Calc {__version__}")
         about.connect("clicked", self.show_about)
@@ -188,6 +201,7 @@ class CapyCalc(Gtk.Application):
         dialog = Gtk.AboutDialog(transient_for=self.window, modal=True,
                                  program_name="Capy Calc", version=__version__,
                                  comments="Calculadora estándar y científica")
+        dialog.set_logo(Gdk.Texture.new_from_filename(str(ICON_DIR / "capy-calc-about.png")))
         dialog.present()
 
     def on_button_clicked(self, _button, symbol):
