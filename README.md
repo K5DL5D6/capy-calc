@@ -1,18 +1,36 @@
 # Capy Calc
 
-Calculadora de escritorio desarrollada con Python y GTK 4.
+**Versión 0.2.0-alpha.1**
+
+Calculadora de escritorio desarrollada con Python y GTK 4. Incluye modos estándar y científico en una misma ventana, con interfaz oscura.
 
 ## Funciones
 
-- Suma, resta, multiplicación y división, respetando la prioridad de operaciones.
-- Números decimales, cambio de signo, porcentaje y borrado de dígitos.
-- Uso mediante botones o teclado.
-- Manejo de división entre cero.
-- Interfaz oscura diseñada para escritorio.
+### Modo estándar
+
+- Suma, resta, multiplicación y división con prioridad de operaciones.
+- Números decimales, cambio de signo, porcentaje y borrado.
+- Entrada mediante botones o teclado.
+- Visualización de la operación anterior y su resultado.
+
+### Modo científico
+
+- Paréntesis, potencias, raíces cuadradas y cúbicas.
+- Trigonometría directa e inversa: seno, coseno y tangente.
+- Selector de grados (`DEG`) y radianes (`RAD`).
+- Logaritmos decimal y natural, exponenciales, factorial, inverso y valor absoluto.
+- Constantes π y e, y recuperación del último resultado mediante `Ans`.
+- Botón `2nd` para acceder a funciones secundarias.
+- Multiplicación implícita al introducir constantes, funciones o paréntesis contiguos.
+- Notación científica automática y tamaño de texto adaptable.
+- Mensajes de error para división entre cero, dominio, rango y expresiones no válidas.
 
 ## Requisitos
 
-- Python 3 y GTK 4 con sus bindings de PyGObject.
+- Python 3.10 o superior.
+- GTK 4 y bindings de PyGObject.
+
+En Ubuntu/Debian:
 
 ```bash
 sudo apt update
@@ -27,6 +45,45 @@ Desde la carpeta del proyecto:
 python3 main.py
 ```
 
+Consultar la versión:
+
+```bash
+python3 main.py --version
+```
+
+## Uso del modo científico
+
+Selecciona **Científica** en la parte superior. Los controles adicionales se muestran junto al teclado numérico sin borrar la expresión actual.
+
+| Operación | Entrada mediante botones | Resultado |
+|---|---|---|
+| Prioridad de operaciones | `( 2 + 3 ) × 4 =` | `20` |
+| Potencia | `2 xʸ 8 =` | `256` |
+| Raíz cuadrada | `√ 8 1 ) =` | `9` |
+| Seno (DEG) | `sin 3 0 ) =` | `0.5` |
+| Seno (RAD) | `sin π ÷ 2 ) =` | `1` |
+| Logaritmo decimal | `log 1 0 0 ) =` | `2` |
+| Factorial | `5 x! =` | `120` |
+| Reutilizar resultado | `C Ans + 1 =` | `121` tras el ejemplo anterior |
+
+Las funciones como `sin`, `log` o `√` abren un paréntesis al pulsarlas. Las operaciones `x²`, `x³`, `1/x` y `x!` se aplican al último operando completo. Después de `=`, pulsar una función aplica esta al resultado mostrado. Los paréntesis pendientes se cierran automáticamente al calcular si la expresión termina en un operando.
+
+El botón `2nd` alterna entre funciones principales y secundarias:
+
+| Principal | Secundaria |
+|---|---|
+| sin, cos, tan | sin⁻¹, cos⁻¹, tan⁻¹ |
+| log, ln, √ | 10ˣ, eˣ, ∛ |
+| x², 1/x | x³, \|x\| |
+
+El modo angular inicial es `DEG`. Cambiar entre estándar y científica conserva la expresión, el último resultado y el modo angular durante la sesión. `C` limpia la expresión, pero no el valor de `Ans`.
+
+### Precisión y límites
+
+El motor utiliza `Decimal` con 28 cifras significativas para las operaciones decimales y el módulo `math` para la trigonometría, cuyos resultados se redondean a 15 cifras significativas. Las expresiones se evalúan mediante una lista cerrada de nodos AST, sin utilizar `eval()`.
+
+Se trabaja con números reales. El factorial admite enteros de 0 a 1000, las potencias admiten exponentes de valor absoluto hasta 10000 y las expresiones admiten hasta 240 caracteres internos. Los resultados fuera del rango admitido generan un error; valores extremadamente pequeños pueden redondearse a cero. El porcentaje conserva su significado de dividir el operando entre 100.
+
 ## Atajos de teclado
 
 | Tecla | Acción |
@@ -34,12 +91,38 @@ python3 main.py
 | `0`–`9` | Introducir cifras |
 | `+`, `-`, `*`, `/` | Operaciones |
 | `.` o `,` | Separador decimal |
+| `%` | Porcentaje |
 | `Enter` o `=` | Calcular |
-| `Backspace` | Borrar último carácter |
+| `Backspace` | Borrar último elemento |
 | `Esc` o `Supr` | Limpiar |
+| `Ctrl+1` | Modo estándar |
+| `Ctrl+2` | Modo científico |
+| `^`, `(`, `)` | Potencia y paréntesis (modo científico) |
+| `π`, `e` | Constantes (modo científico) |
 
 ## Pruebas
+
+El motor de cálculo se puede probar sin instalar GTK:
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+## Historial de versiones
+
+### v0.2.0-alpha.1
+
+- Integración del modo científico con selector de modo y panel expandible.
+- Funciones científicas, selector angular y recuperación del último resultado.
+- Mejoras de precisión, edición de expresiones y visualización de errores.
+- Nuevas pruebas automatizadas para las operaciones científicas.
+
+### v0.1.0-alpha.1
+
+- Calculadora estándar con prioridad de operaciones, decimales, porcentaje y cambio de signo.
+- Entrada mediante botones y teclado.
+- Interfaz oscura y manejo de división entre cero.
+
+## Licencia
+
+Distribuido bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE).

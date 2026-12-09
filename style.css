@@ -62,3 +62,41 @@ button.calc-key.equals {
 button.calc-key.equals:hover {
     background: #1d4ed8;
 }
+
+button.calc-key.science {
+    background: #1c283b;
+    color: #cbd5e1;
+    font-size: 17px;
+}
+
+button.calc-key.science:hover {
+    background: #33445e;
+}
+
+button.mode-key {
+    background: #243044;
+    background-image: none;
+    color: #cbd5e1;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    box-shadow: none;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 12px;
+}
+
+button.mode-key:hover {
+    background: #33445e;
+}
+
+button.mode-key:checked {
+    background: #1e3a5f;
+    color: #bfdbfe;
+    border-color: #3b82f6;
+}
+
+button.calc-key:focus-visible,
+button.mode-key:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: -3px;
+}
