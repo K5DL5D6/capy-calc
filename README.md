@@ -2,7 +2,7 @@
 
 <img src="assets/icons/hicolor/scalable/apps/app.capycalc.desktop.svg" alt="Ícono de Capy Calc" width="96" height="96">
 
-**Versión 0.2.0-alpha.2**
+**Versión 0.2.0-alpha.3**
 
 Calculadora de escritorio desarrollada con Python y GTK 4. Incluye modos estándar y científico en una misma ventana.
 
@@ -24,7 +24,7 @@ Calculadora de escritorio desarrollada con Python y GTK 4. Incluye modos estánd
 - Constantes π y e, y recuperación del último resultado mediante `Ans`.
 - Botón `2nd` para acceder a funciones secundarias.
 - Multiplicación implícita al introducir constantes, funciones o paréntesis contiguos.
-- Notación científica automática y tamaño de texto adaptable.
+- Notación matemática y científica automática, con tamaño de texto ajustado al ancho disponible.
 - Mensajes de error para división entre cero, dominio, rango y expresiones no válidas.
 
 ## Requisitos
@@ -88,13 +88,15 @@ El botón `2nd` alterna entre funciones principales y secundarias:
 | log, ln, √ | 10ˣ, eˣ, ∛ |
 | x², 1/x | x³, \|x\| |
 
-El modo angular inicial es `DEG`. Cambiar entre estándar y científica conserva la expresión, el último resultado y el modo angular durante la sesión. `C` limpia la expresión, pero no el valor de `Ans`.
+El modo angular inicial es `DEG`. Cambiar entre estándar y científica conserva la expresión, el último resultado y el modo angular durante la sesión. `C` limpia la expresión y la operación anterior, pero no el valor de `Ans`. Al editar, se conserva la última operación resuelta hasta obtener otro resultado.
 
 ### Precisión y límites
 
 El motor utiliza `Decimal` con 28 cifras significativas para las operaciones decimales y el módulo `math` para la trigonometría, cuyos resultados se redondean a 15 cifras significativas. Las expresiones se evalúan mediante una lista cerrada de nodos AST, sin utilizar `eval()`.
 
 Se trabaja con números reales. El factorial admite enteros de 0 a 1000, las potencias admiten exponentes de valor absoluto hasta 10000 y las expresiones admiten hasta 240 caracteres internos. Los resultados fuera del rango admitido generan un error; valores extremadamente pequeños pueden redondearse a cero. El porcentaje conserva su significado de dividir el operando entre 100.
+
+Los resultados extensos conservan las cifras iniciales y, en notación científica, el exponente. Durante la edición se prioriza el extremo derecho de la expresión. El texto completo está disponible al situar el puntero sobre la pantalla o mediante `Ctrl+C`, que copia la expresión interna sin abreviarla. El borrado de números en notación científica actúa sobre la mantisa, no sobre el exponente; las funciones de aplicación directa se deshacen con un solo borrado.
 
 ## Atajos de teclado
 
@@ -107,6 +109,7 @@ Se trabaja con números reales. El factorial admite enteros de 0 a 1000, las pot
 | `Enter` o `=` | Calcular |
 | `Backspace` | Borrar último elemento |
 | `Esc` o `Supr` | Limpiar |
+| `Ctrl+C` | Copiar la expresión o el resultado completo |
 | `Ctrl+1` | Modo estándar |
 | `Ctrl+2` | Modo científico |
 | `^`, `(`, `)` | Potencia y paréntesis (modo científico) |
@@ -121,6 +124,13 @@ python3 -m unittest discover -s tests -v
 ```
 
 ## Historial de versiones
+
+### v0.2.0-alpha.3
+
+- Ajuste del texto según su ancho real.
+- Representación matemática de funciones, potencias y operaciones.
+- Corrección de potencias encadenadas desde resultados negativos, edición de mantisas y borrado de funciones de aplicación directa.
+- Avisos de expresión incompleta y límite de caracteres, errores diferenciados y conservación de la última operación resuelta durante la edición.
 
 ### v0.2.0-alpha.2
 

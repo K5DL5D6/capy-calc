@@ -5,6 +5,7 @@ from pathlib import Path
 
 from calculator import Calculator, __version__
 from desktop_integration import APP_ID, ICON_DIR, titlebar_layout
+from display_format import fit_display
 
 if __name__ == "__main__" and "--version" in sys.argv[1:]:
     print(f"Capy Calc {__version__}")
@@ -99,14 +100,23 @@ class CapyCalc(Gtk.Application):
 
         self.history_label = Gtk.Label(xalign=1)
         self.history_label.add_css_class("history")
-        self.history_label.set_ellipsize(Pango.EllipsizeMode.START)
+        self.history_label.set_ellipsize(Pango.EllipsizeMode.END)
+        self.history_label.set_max_width_chars(1)
         content.append(self.history_label)
 
         self.display_label = Gtk.Label(label="0", xalign=1)
         self.display_label.add_css_class("display")
-        self.display_label.set_ellipsize(Pango.EllipsizeMode.START)
+        self.display_label.set_ellipsize(Pango.EllipsizeMode.END)
+        self.display_label.set_max_width_chars(1)
         self.display_label.set_selectable(True)
         content.append(self.display_label)
+        self.display_width = 0
+        self.display_label.add_tick_callback(self.on_display_tick)
+
+        self.status_label = Gtk.Label(xalign=1, wrap=True)
+        self.status_label.add_css_class("calc-status")
+        self.status_label.set_visible(False)
+        content.append(self.status_label)
 
         self.science_controls = Gtk.Box(spacing=6)
         self.deg_button = Gtk.ToggleButton(label="DEG")
@@ -215,6 +225,9 @@ class CapyCalc(Gtk.Application):
             if name in ("1", "2"):
                 (self.standard_button if name == "1" else self.scientific_button).set_active(True)
                 return True
+            if name in ("c", "C"):
+                self.window.get_clipboard().set(self.calculator.expression)
+                return True
             return False
 
         special = {
@@ -238,17 +251,45 @@ class CapyCalc(Gtk.Application):
             return True
         return False
 
+    def on_display_tick(self, label, _frame_clock):
+        width = label.get_width()
+        if width > 0 and width != self.display_width:
+            self.fit_current_display(width)
+        return True
+
+    def fit_current_display(self, width):
+        self.display_width = width
+        full_text = self.calculator.display_expression
+        result = self.calculator.finished
+        label = self.display_label
+
+        def attributes(scale):
+            attrs = Pango.AttrList()
+            attrs.insert(Pango.attr_scale_new(scale))
+            return attrs
+
+        def measure(text, scale):
+            layout = label.create_pango_layout(text)
+            layout.set_attributes(attributes(scale))
+            return layout.get_pixel_size()[0]
+
+        text, scale = fit_display(full_text, width, measure, result=result)
+        label.set_ellipsize(Pango.EllipsizeMode.END if result else Pango.EllipsizeMode.START)
+        label.set_attributes(attributes(scale))
+        label.set_text(text)
+        label.set_tooltip_text(full_text)
+
     def refresh_display(self):
-        screen = self.calculator.screen
-        self.display_label.set_text(screen)
-        self.display_label.set_tooltip_text(screen)
+        self.fit_current_display(self.display_label.get_width())
         self.history_label.set_text(self.calculator.history)
         self.history_label.set_tooltip_text(self.calculator.history or None)
-        attrs = Pango.AttrList()
-        available = 31 if self.scientific else 17
-        if len(screen) > available:
-            attrs.insert(Pango.attr_scale_new(max(0.43, available / len(screen))))
-        self.display_label.set_attributes(attrs)
+        status = self.calculator.error or self.calculator.notice
+        self.status_label.set_text(status)
+        if self.calculator.error:
+            self.status_label.add_css_class("calc-error")
+        else:
+            self.status_label.remove_css_class("calc-error")
+        self.status_label.set_visible(bool(status))
 
     def handle_input(self, key):
         self.calculator.press(key)

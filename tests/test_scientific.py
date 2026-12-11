@@ -117,8 +117,8 @@ class TestScientific(unittest.TestCase):
         self.assertEqual(self.enter(['tan', 'π', '/', '2', '=']), 'Error de dominio')
 
     def test_edit_scientific_tokens(self):
-        self.assertEqual(self.enter(['2', 'sin', '⌫']), '2×')
-        self.assertEqual(self.enter(['π', '⌫']), '2×')
+        self.assertEqual(self.enter(['2', 'sin', '⌫']), '2 ×')
+        self.assertEqual(self.enter(['π', '⌫']), '2 ×')
         self.assertEqual(self.enter(['pow10', '⌫', '3', '=']), '6')
         self.calc.clear()
         self.assertEqual(self.enter(['2', '*', 'e', '-', '3', '⌫', '4', '=']),
@@ -142,7 +142,7 @@ class TestScientific(unittest.TestCase):
                 self.calc._evaluate(ast.parse(expression, mode='eval').body)
 
     def test_version(self):
-        self.assertEqual(__version__, '0.2.0-alpha.2')
+        self.assertEqual(__version__, '0.2.0-alpha.3')
 
 
 if __name__ == '__main__':

@@ -5,7 +5,9 @@ import math
 import re
 from decimal import Decimal, DecimalException, DivisionByZero, localcontext
 
-__version__ = "0.2.0-alpha.2"
+from display_format import format_expression
+
+__version__ = "0.2.0-alpha.3"
 
 
 class Calculator:
@@ -29,6 +31,7 @@ class Calculator:
         self.expression = "0"
         self.history = ""
         self.error = ""
+        self.notice = ""
         self.finished = False
 
     def set_angle_mode(self, mode):
@@ -42,14 +45,11 @@ class Calculator:
             return self.error
         return self._display(self.expression)
 
-    @staticmethod
-    def _display(expression):
-        expression = re.sub(r"\b(pi|sqrt|cbrt|asin|acos|atan|pow10|ans|sqr|cube|inv|fact|exp)\b",
-                            lambda m: {"pi": "π", "sqrt": "√", "cbrt": "∛",
-                                       "asin": "sin⁻¹", "acos": "cos⁻¹", "atan": "tan⁻¹",
-                                       "pow10": "10^", "ans": "Ans", "sqr": "sqr",
-                                       "cube": "cube", "inv": "inv", "fact": "fact", "exp": "e^"}[m.group()], expression)
-        return expression.translate(str.maketrans({"*": "×", "/": "÷", "-": "−"}))
+    @property
+    def display_expression(self):
+        return self._display(self.expression)
+
+    _display = staticmethod(format_expression)
 
     def press(self, key):
         key = {"π": "pi", "Ans": "ans", "xʸ": "^", "√": "sqrt"}.get(key, key)
@@ -62,11 +62,14 @@ class Calculator:
             elif key in self.FUNCTIONS or key in (*self.CONSTANTS, "ans", "(", ".") or (
                 len(key) == 1 and key.isdigit() and key.isascii()
             ):
+                history = self.history
                 self.clear()
+                self.history = history
             else:
                 return
 
-        previous = self.expression
+        previous = self.expression, self.finished, self.history
+        self.notice = ""
         if len(key) == 1 and key in "0123456789":
             self._digit(key)
         elif key == ".":
@@ -96,11 +99,11 @@ class Calculator:
         elif key in self.POSTFIX:
             self._wrap_operand(self.POSTFIX[key])
         if key != "=" and len(self.expression) > self.MAX_EXPRESSION:
-            self.expression = previous
+            self.expression, self.finished, self.history = previous
+            self.notice = f"Límite de {self.MAX_EXPRESSION} caracteres"
 
     def _editing(self):
         self.finished = False
-        self.history = ""
 
     def _prepare_number(self):
         if self.finished:
@@ -114,13 +117,25 @@ class Calculator:
             return None
         return match
 
+    @staticmethod
+    def _scientific_tail(match):
+        return re.fullmatch(r"(.+?)([eE][+-]?\d+)", match.group()) if match else None
+
     def _ends_value(self):
         return bool(self._number_tail() or self.expression.endswith((")", "pi", "e", "ans")))
 
     def _digit(self, digit):
         self._prepare_number()
         match = self._number_tail()
-        if match and match.group() == "0":
+        scientific = self._scientific_tail(match)
+        if scientific:
+            mantissa, exponent = scientific.groups()
+            if mantissa == "0":
+                mantissa = digit
+            else:
+                mantissa += digit
+            self.expression = self.expression[:match.start()] + mantissa + exponent
+        elif match and match.group() == "0":
             self.expression = self.expression[:match.start()] + digit
         elif not match and self._ends_value():
             self.expression += "*" + digit
@@ -131,7 +146,12 @@ class Calculator:
         self._prepare_number()
         match = self._number_tail()
         if match:
-            if not any(c in match.group() for c in ".eE"):
+            scientific = self._scientific_tail(match)
+            if scientific:
+                mantissa, exponent = scientific.groups()
+                if "." not in mantissa:
+                    self.expression = self.expression[:match.start()] + mantissa + "." + exponent
+            elif "." not in match.group():
                 self.expression += "."
         else:
             self.expression += ("*" if self._ends_value() else "") + "0."
@@ -166,22 +186,36 @@ class Calculator:
             else:
                 self.expression = expression[:-1] + operator
         elif self._ends_value():
+            if was_finished and expression.startswith("-"):
+                self.expression = f"({expression})"
             self.expression += ("0" if expression.endswith(".") else "") + operator
 
     def _backspace(self):
-        # Las funciones y constantes se eliminan como unidades.
-        tail = re.search(r"[a-z][a-z0-9]*\(?$", self.expression)
-        if tail and tail.group().rstrip("(") in self.FUNCTIONS | self.CONSTANTS.keys() | {"ans"}:
-            if not self._number_tail():
+        start = self._operand_start()
+        if start is not None and self.expression.endswith(")"):
+            wrapper = re.match(r"([a-z][a-z0-9]*)\(", self.expression[start:])
+            if wrapper and wrapper.group(1) in self.POSTFIX.values():
+                self.expression = self.expression[:start] + self.expression[start + wrapper.end():-1]
+                self._editing()
+                return
+        match = self._number_tail()
+        scientific = self._scientific_tail(match)
+        if scientific:
+            # Se editan las cifras de la mantisa, nunca el exponente implícito.
+            mantissa, exponent = scientific.groups()
+            mantissa = mantissa[:-1]
+            prefix = self.expression[:match.start()]
+            if mantissa and any(char.isdigit() for char in mantissa):
+                self.expression = prefix + mantissa + exponent
+            else:
+                start = self._signed_start()
+                self.expression = self.expression[:start] or "0"
+        else:
+            tail = re.search(r"[a-z][a-z0-9]*\(?$", self.expression)
+            if tail and not match and tail.group().rstrip("(") in self.FUNCTIONS | self.CONSTANTS.keys() | {"ans"}:
                 self.expression = self.expression[:tail.start()] or "0"
             else:
                 self.expression = self.expression[:-1] or "0"
-        else:
-            self.expression = self.expression[:-1] or "0"
-        if re.search(r"\d[eE][+-]$", self.expression):
-            self.expression = self.expression[:-2] or "0"
-        elif re.search(r"\d[eE]$", self.expression):
-            self.expression = self.expression[:-1]
         self._editing()
 
     def _operand_start(self):
@@ -239,7 +273,10 @@ class Calculator:
         self._editing()
 
     def _calculate(self):
-        if self.finished or not self._ends_value():
+        if self.finished:
+            return
+        if not self._ends_value():
+            self.notice = "Completa la expresión"
             return
         expression = self.expression + ")" * (self.expression.count("(") - self.expression.count(")"))
         source = expression.replace("^", "**")

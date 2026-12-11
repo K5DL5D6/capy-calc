@@ -100,3 +100,12 @@ button.mode-key:focus-visible {
     outline: 2px solid #93c5fd;
     outline-offset: -3px;
 }
+
+label.calc-status {
+    color: #fbbf24;
+    font-size: 13px;
+}
+
+label.calc-status.calc-error {
+    color: #fca5a5;
+}
